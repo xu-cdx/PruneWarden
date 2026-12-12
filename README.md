@@ -12,11 +12,13 @@ Run from the repository root with Python 3.10 or later. No network access, privi
 python3 scripts/reproduce.py --output results
 ~~~
 
-The script checks the CSV checksums, recomputes the tables and tests key counts. It writes five CSV files under the specified output directory. For an optional visualization of the E2 and E3 comparisons, install Matplotlib 3.7 or later and run the following command.
+The script checks the CSV checksums, recomputes the tables and tests key counts. It writes seven CSV files under the specified output directory. For an optional visualization of the E2 and E3 comparisons, install Matplotlib 3.7 or later and run the following command.
 
 ~~~sh
 python3 scripts/plot.py --output results
 ~~~
+
+The `binary_comparison.csv` output reproduces the paired changes and bootstrap intervals in Table 11. The `file_comparison.csv` output gives the medians and ranges across boot medians for Supplementary Table S1. Both use the main guest kernel. The three series ran on independent boots.
 
 ## What to check
 

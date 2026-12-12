@@ -119,6 +119,62 @@ def retention():
                    **{f: median(int(r[f]) for r in runs) for f in fields})
 
 
+def paired_cells(records, config):
+    cells = {(int(r["boot"]), int(r["block"]), r[config]): r for r in records}
+    require(len(cells) == len(records), "duplicate handoff observation")
+    arms = {r[config] for r in records}
+    expected = {(i, j, arm) for i in range(1, 9) for j in range(2) for arm in arms}
+    require(set(cells) == expected, "incomplete handoff block")
+    return cells
+
+
+def changes(cells, metric, numerator, denominator):
+    return [[100 * (int(cells[i, j, numerator][metric]) / int(cells[i, j, denominator][metric]) - 1)
+             for j in range(2)] for i in range(1, 9)]
+
+
+def pooled(blocks):
+    return median(x for pair in blocks for x in pair)
+
+
+def binary_comparison():
+    """Table 11 and the extra offset notification control. Bootstrap whole boots."""
+    table = [r for r in rows("retention") if r["mode"] == "live"]
+    for (series, count), records in sorted(groups(table, "series", "writes").items(),
+                                            key=lambda x: (x[0][0], int(x[0][1]))):
+        cells = paired_cells(records, "config")
+        pairs = [("reads", "short")]
+        if series == "notify" and count == "16384":
+            pairs.append(("offset", "adaptive"))
+        require(all(int(r["healthy"]) and int(r["answers"]) == 64 for r in records), "live answers")
+        for a, b in pairs:
+            for metric in ("window_ns", "session_ns"):
+                boot_pairs = changes(cells, metric, a, b)
+                rng = random.Random(f"r17:{series}-{count}-{a}-{b}-{metric}")
+                draws = sorted(pooled(rng.choices(boot_pairs, k=8)) for _ in range(10000))
+                medians = {arm + "_ms": median(int(r[metric]) for r in records if r["config"] == arm)/1e6
+                           for arm in ("offset", "short", "full", "reads")}
+                anchor = [int(r[metric]) for r in records if r["config"] == "adaptive"]
+                yield dict(series=series, writes=count, metric=metric, numerator=a, denominator=b,
+                           **medians, adaptive_ms=median(anchor)/1e6 if anchor else "",
+                           change_pct=pooled(boot_pairs), low_pct=draws[250], high_pct=draws[9749])
+
+
+def file_comparison():
+    """Table S1. The range spans eight boot medians, without resampling."""
+    table = rows("file_export")
+    for count in (4, 64, 1024, 16384):
+        group = [r for r in table if int(r["writes"]) == count]
+        cells = paired_cells(group, "arm")
+        require(len(cells) == 48, "file handoff cells")
+        for key in ("trace_bytes", "gzip_bytes", "elapsed_ns", "session_ns"):
+            boot_pairs = changes(cells, key, "reads", "offset")
+            medians = {arm: median(int(r[key]) for r in group if r["arm"] == arm)
+                       for arm in ("offset", "full", "reads")}
+            yield dict(writes=count, metric=key, **medians, change_pct=pooled(boot_pairs),
+                       min_boot_pct=min(map(median, boot_pairs)), max_boot_pct=max(map(median, boot_pairs)))
+
+
 def capacity():
     for r in rows("capacity"):
         if r["case"].startswith("knee/"):
@@ -150,6 +206,8 @@ def check_results(result):
     delayed = [r for r in result["retention"] if r["mode"] == "batch" and r["config"] == "reads"]
     require(sum(r["complete"] for r in delayed) == 64 and all(r["answers"] == 64 for r in delayed),
             "deferred collection")
+    require(len(result["binary_comparison"]) == 18 and len(result["file_comparison"]) == 16,
+            "handoff comparisons")
     for r in rows("size"):
         total = sum(int(r[f]) for f in ("adapter_loc", "shared_engine_loc", "shared_headers_loc", "patch_added_loc"))
         print(f"Kernel lines {r['backend']}: {total}")
@@ -161,7 +219,8 @@ def main():
     parser.add_argument("--output", type=Path, help="write recalculated tables to a directory")
     args = parser.parse_args()
     verify()
-    reports = {fn.__name__: list(fn()) for fn in (suppliers, capacity, timing, export_cost, retention)}
+    reports = {fn.__name__: list(fn()) for fn in (suppliers, capacity, timing, export_cost, retention,
+                                                       binary_comparison, file_comparison)}
     check_results(reports)
     if args.output:
         args.output.mkdir(exist_ok=True, parents=True)
