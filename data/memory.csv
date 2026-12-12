@@ -1,0 +1,7 @@
+backend,extent_slots,per_file_node_limit,file_map_value_bytes,node_stride_bytes,file_map_memlock_bytes,slab_full_min_bytes,slab_full_max_bytes
+t1-m4,4,,296,,27296,,
+t1-m8,8,,488,,40736,,
+t1-m16,16,,872,,67616,,
+t1-m32,32,,1640,,121376,,
+t2,,16384,,56,,929792,937984
+t3,,16384,,56,,929792,942080

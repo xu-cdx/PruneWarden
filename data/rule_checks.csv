@@ -1,0 +1,13 @@
+rule,write,schedules,affected_schedules
+full,success,369600,0
+full,error_changed,369600,0
+full,error_unchanged,369600,0
+without_seq_at_reset,success,369600,36960
+without_seq_at_reset,error_changed,369600,36960
+without_seq_at_reset,error_unchanged,369600,0
+erase_window,success,369600,1272
+erase_window,error_changed,369600,1272
+erase_window,error_unchanged,369600,0
+ignore_error,success,369600,0
+ignore_error,error_changed,369600,20694
+ignore_error,error_unchanged,369600,0

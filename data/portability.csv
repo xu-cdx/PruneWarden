@@ -1,0 +1,5 @@
+kernel,accepted,attempts,directed_witnesses,hot_reads,sequential_checks,paired_events,missed_suppliers,extra_suppliers,verifier_programs
+6.1.194,3,3,3,35595,378,71990,0,106950,12
+6.12.121,3,3,3,34894,378,70657,0,104858,12
+6.18.54,3,3,3,34840,378,70545,0,104691,12
+6.6.164,3,3,3,35063,378,70967,0,105302,12
